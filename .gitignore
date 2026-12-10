@@ -1,0 +1,62 @@
+
+# =====================================
+# macOS System Files
+# =====================================
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# =====================================
+# VS Code Local Settings
+# =====================================
+.vscode/*
+!.vscode/extensions.json
+
+# =====================================
+# Temporary and Backup Files
+# =====================================
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+
+# =====================================
+# Logs
+# =====================================
+*.log
+logs/
+
+# =====================================
+# Environment Variables and Secrets
+# =====================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# =====================================
+# Database Dumps and Local Database Files
+# =====================================
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bak.sql
+
+# =====================================
+# IDE Files
+# =====================================
+.idea/
+*.iml
+
+# =====================================
+# Local Scratch Files
+# =====================================
+scratch.sql
+sqlworkbench.sql
