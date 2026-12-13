@@ -1,0 +1,37 @@
+Data Definiton Language(DDL)
+
+create -> create table table_name(c1(colunm datatype [constraints]), c2, ....., [Table_Constraints]);
+create -> create database database_name;
+create -> create index index_name on table_name (c1, c2);
+
+alter -> used to modify the structure of an existing table(adding, deleting, or changing colunms and constraints).
+    A. Add a colunm: alter table table_name add column_name datatype [constraint];
+    B. Drop a column: alter table table_name drop column column_name;
+    C. Modify a Column's Data Types: alter table_name modify column column_name new_datatype;
+
+drop -> Used to permanantely delete an entire database object, including its structure and all data data inside it.
+    A. Drop a table: drop table [If Exists] table_name;
+    B. Drop a database: drop database [If Exists] database_name;
+
+truncate -> Used to delete all rows from a table quickly without logging individual row deletions, while leaving the table structure intact.
+    syntax: truncate table table_name;
+
+rename -> Used to change the name of an existing table or column.
+    A. Rename a table: rename table old_table_name to new_table_name;
+    B. Rename a column: rename column old_column_name to new_column_name;
+
+comment -> used to add descriptive metadata to a table or column (supported in Oracle and PostgreSQL; MySQL uses the comment keyword inside create or alter statements).
+    A. PostgreSQL/Oracle: comment on table_name is 'Your description here';
+    comment on column table_name.column_name is 'Column description';
+    B. MySQL: alter table table_name comment = 'Your description here';
+
+
+Data Manipulation Language(DML)
+insert, update, delete merge
+
+Data Query Language(DQL)
+command -> select
+clauses -> from, where, group by, having, order by 
+
+Constraints
+primary key, foreign key, not null, unique, check, check, default
