@@ -4,10 +4,14 @@ create -> create table table_name(c1(colunm datatype [constraints]), c2, ....., 
 create -> create database database_name;
 create -> create index index_name on table_name (c1, c2);
 
+Add a forign key during table creation
+    syntax: column_name datatype, constraint alias foregn key (column_name) references parent_table_name(parent_table_primary_key);
+
 alter -> used to modify the structure of an existing table(adding, deleting, or changing colunms and constraints).
     A. Add a colunm: alter table table_name add column_name datatype [constraint];
     B. Drop a column: alter table table_name drop column column_name;
-    C. Modify a Column's Data Types: alter table_name modify column column_name new_datatype;
+    C. Modify a Column's Data Types: alter table table_name modify column column_name new_datatype;
+    D. Drop primary key: alter table table_name drop primary key;(note: it will remove the constraint, it will  not drop the column)
 
 drop -> Used to permanantely delete an entire database object, including its structure and all data data inside it.
     A. Drop a table: drop table [If Exists] table_name;
@@ -35,3 +39,11 @@ clauses -> from, where, group by, having, order by
 
 Constraints
 primary key, foreign key, not null, unique, check, check, default
+    1. foreign key
+    syntax: alter table table_name add column column_name datatype, add constraint (constraint_name like : fk_emp_dept) foreign key(column_name) references parent_table_name(column_name);
+Note: if we dont want to name the constraint ourselves just omit the word constraint altogeather and start directly with foreign key.
+
+some keywords 
+    1. on delete cascade: delete all matching child rows automatically.
+    2. on delete set null: keeps child rows, setting their foreign key column to null.
+    3. on delete restrict / no action: blocks the deletion and throws and error(default)
