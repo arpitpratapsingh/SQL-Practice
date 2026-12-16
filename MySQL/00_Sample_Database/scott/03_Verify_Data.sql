@@ -1,7 +1,6 @@
 -- Verify the data
 
 USE scott;
-
 SELECT * FROM EMP;
 SELECT * FROM DEPT;
 SELECT * FROM SALGRADE;

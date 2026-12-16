@@ -23,7 +23,7 @@ select concat(first_name, ' ', last_name) as 'Employee Name', salary as "Monthly
 select concat(first_name, ' ', last_name) as 'Employee', salary*12 as 'Annual Salary' from employees;
 
 -- 7. Display employee names, current salaries and salaries after a 15% increament
-select concat(first_name, ' ', last_name) as Employee, salary as 'Current Salary', salary*1.15 as 'Annual Salary' from employees;
+select concat(first_name, ' ', last_name) as Employee, salary as 'Current Salary', salary*1.15 as 'Increased Salary' from employees;
 
 -- 8. Display the full name of each employee in a single column
 select concat(first_name,' ',last_name) as 'Full Name' from employees;
@@ -59,10 +59,10 @@ select * from employees where first_name like 's%';
 select * from employees where first_name like '%n';
 
 -- 18. Display employees whose first name contains the letter a
-select * from employees where first_name like 'a%';
+select * from employees where first_name like '%a%';
 
 -- 19. Display the employees whose first name contains exactly five character.
-select * from employees where first_name like '____';
+select * from employees where first_name like '_____';
 
 -- 20. Display employees whose second character in their first name is a
 SELECT * from employees where first_name like '_a%';
