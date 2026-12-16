@@ -57,22 +57,22 @@ select * from employees where salary <= 6000;
 -- 16. Display employees earning more than 5000 and working in department 50
 select * from employees where salary > 5000 and department_id = 50;
 
--- 17. Display employees working in department 30 or department 50
-select * from employees where department_id = 30 or department_id = 50;
+-- 17. Display employees working in department 30 or department 90
+select * from employees where department_id = 30 or department_id = 90;
 
 -- 18. Display employees who are not working in department 50 using NOT
 select * from employees where department_id not in(50);
 
 -- 19. Display employees earning between 5000 and 10000 using AND
-select * from employees where salary between 5000 and 10000;
+select * from employees where salary >= 5000 and salary <= 10000;
 
 -- 20. Display employees working in department 50 or 80 and earning more than 6000
 select * from employees where department_id in(50,80) and salary > 6000;
 
 -- 21. Display employees who either earn more than 10000 or belong to department 90, but not both, using xor
 
--- 22. Display employees who do not satisfy the condition of earning more than 5000 and working in department 50
-select * from employees where salary < 5000 and department_id = 50;
+-- 22. Display employees who do not satisfy the condition of earning more than 5000 and working in department 50(important)
+select * from employees where not(salary > 5000 and department_id = 50);
 
 -- 23. Display employees belonging to department 30,50 or 80 using only OR
 select * from employees where department_id = 30 or department_id = 50 or department_id = 80; 
@@ -90,7 +90,7 @@ select * from employees where department_id is not null and department_id not in
 select * from employees where salary between 4000 and 8000;
 
 -- 27. Display employees earning outside the range of 4000 to 8000
-select * from employees where salary not between 4001 and 8001;
+select * from employees where salary not between 4000 and 8000;
 
 -- 28. Display employees hired between January 1, 2005 and December 31, 2007
 select * from employees where hire_date between '2005-01-01' and '2007-12-31';
@@ -117,7 +117,7 @@ select * from employees where first_name like '%e%';
 select * from employees where first_name like '______';
 
 -- 35. Display employees whose third character in their first name is a
-select * from employees where first_name like '--a%';
+select * from employees where first_name like '__a%';
 
 -- 36. Display employees whose first name starts with S and ends with n
 select * from employees where first_name like 'S%n';
@@ -151,19 +151,19 @@ select * from employees where department_id is null;
 -- operator precedence and combined conditions
 
 -- 45. Display employees earning more than 5000 but less than 15000, belonging to department 50 or 80
-select * from employees where salary between 5000 and 15000 and department_id in (50, 80);
+select * from employees where salary > 5000 and salary < 15000 and department_id in (50, 80);
 
 -- 46. Display employees whose first name starts with A or S and whose salary exceeds 6000
-select * from employees where first_name like 'A%' or first_name like 'S%' and salary > 6000;
+select * from employees where (first_name like 'A%' or first_name like 'S%') and salary > 6000;
 
 -- 47. Display employees who receive a positive commission and earn between 5000 and 12000
-select * from employees where commission_pct is not null and salary between 5000 and 12000;
+select * from employees where commission_pct > 0 and salary between 5000 and 12000;
 
 -- 48. Display employees with odd employee IDs who do not belong to departments 30 or 50, excluding NULL department IDs
 select * from employees where employee_id mod 2 <> 0 and department_id not in(30,50) and department_id is not null;
 
 -- 49. Display employees hired after 2005 whose salary is outside the range of 4000 to 8000 and who have a manager(Confirm once)
-select * from employees where hire_date > '2005-01-01' and salary not between 4001 and 8001; 
+select * from employees where hire_date >= '2006-01-01' and salary not between 4000 and 8000 and manager_id is not null; 
 
 -- 50. Display employees who either belong to department 90 and earn more than 10000, or belong to department 50 and earn less than 5000
 select * from employees where department_id = 90 and salary > 10000 or department_id = 50 and salary < 5000;
