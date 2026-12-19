@@ -3,6 +3,7 @@ USE hr;
 
 -- Level 1 — Case Conversion Functions
 -- UPPER(), LOWER()
+select * from employees;
 
 -- 1. Display the first name of every employee in uppercase.
 SELECT upper(first_name) from employees;
@@ -14,26 +15,26 @@ select lower(last_name) from employees;
 select lower(email) from employees;
 
 -- 4. Display employee full names entirely in uppercase.
-select upper(first_name), upper(last_name) from employees;
+select upper(concat(first_name,' ', last_name)) as full_name from employees;
 
 -- 5. Display employees whose first name is Steven using a case-independent comparison with LOWER().
-select * from employees where first_name is lower("Steven"); -- wrong
-
+select * from employees where lower(first_name) = 'steven';
 
 -- Level 2 — Character Manipulation Functions
--- CONCAT(), CONCAT_WS(), LENGTH(), CHAR_LENGTH(), SUBSTRING('os','pos',length), INSTR('og','ch','pos','nth occu'), REPLACE(), TRIM(), LPAD(), RPAD(), LEFT(), RIGHT(), REVERSE()
+-- CONCAT(), CONCAT_WS(), LENGTH(), CHAR_LENGTH(), SUBSTRING('os','pos',length), INSTR(string, substring), REPLACE(), TRIM(), LPAD(), RPAD(), LEFT(), RIGHT(), REVERSE()
 
 -- 6. Display the full name of every employee using CONCAT().
 select concat(first_name,' ', last_name) from employees;
 
 -- 7. Display employee ID, first name and last name in a single column separated by hyphens using CONCAT_WS().
-
+select concat_ws('-',employee_id,first_name,last_name) as information from employees;
+select * from employees;
 
 -- 8. Display the number of characters in each employee's first name.
-select *, length(first_name)as "length of first name" from employees;
+select first_name, char_length(first_name)as 'length of first name' from employees;
 
 -- 9. Display the length of each employee's first name in bytes and characters separately.
-
+select first_name, length(first_name) as length_in_bytes, char_length(first_name) as length_in_characters from employees;
 
 -- 10. Display the first three characters of each employee's first name using SUBSTRING().
 select SUBSTRING(first_name, 1, 3) from employees;
@@ -41,7 +42,7 @@ select SUBSTRING(first_name, 1, 3) from employees;
 -- 11. Display the last three characters of each employee's last name.
 select SUBSTRING(last_name, -3, 3) from employees;
 
--- 12. Display three characters from each employee's first name, starting from the second character.
+-- 12. Display three characters from each employee's first name.
 select SUBSTRING(first_name, 2, 3) from employees;
 
 -- 13. Display the position of the first occurrence of the letter 'a' in each employee's first name using INSTR().
@@ -57,20 +58,20 @@ select reverse(first_name) from employees;
 select trim('   MySQL   ') from dual;
 
 -- 17. Display employee IDs padded with zeros on the left to a total length of six characters.
-
+select employee_id, lpad(employee_id, 6, '0') as padded_id from employees;
 
 -- 18. Display employee first names padded with '*' on the right to a total length of 15 characters.
-
+select employee_id, rpad(first_name, 15, '*') as padded_first_name from employees;
 
 -- 19. Display the first two characters of employee first names using LEFT().
-
+select employee_id, first_name, left(first_name, 2) from employees;
 
 -- 20. Display the last two characters of employee last names using RIGHT().
-
+select employee_id,last_name, right(last_name, 2) from employees;
 
 
 -- Level 3 — Numeric Functions
--- ROUND(), TRUNCATE(), CEIL(), FLOOR(), ABS(), MOD(), POWER(), SQRT(), SIGN()
+-- round(), TRUNCATE(), CEIL(), FLOOR(), ABS(), MOD(), POWER(), SQRT(), SIGN()
 
 -- 21. Display employee salaries rounded to the nearest integer.
 select first_name, round(salary) from employees;
@@ -94,7 +95,7 @@ select first_name, ceil(salary/30) from employees;
 select first_name, floor(salary/30) from employees;
 
 -- 28. Display the absolute difference between each employee's salary and 10000.
-
+select employee_id, salary, abs(salary-10000) as difference from employees;
 
 -- 29. Display the remainder obtained by dividing employee IDs by 2 using MOD().
 select mod(employee_id,2) from employees;
@@ -106,7 +107,7 @@ select power(employee_id,2) from employees;
 select sqrt(salary) from employees;
 
 -- 32. Display whether each employee's salary is below, equal to or above 10000 using SIGN().
-
+select employee_id, salary, sign(salary-10000) as comparison from employees;
 
 
 -- Level 4 — Date and Time Functions
@@ -119,6 +120,7 @@ select curdate() from dual;
 select curtime() from dual;
 
 -- 35. Display the current date and time together.
+select now() from dual;
 select curdate(),curtime() from dual;
 
 -- 36. Display the hiring year of every employee.
@@ -141,65 +143,65 @@ select dayname(hire_date) from employees;
 select datediff(curdate(), hire_date) from employees;
 
 -- 42. Display the number of completed years each employee has worked.
-select year(curdate())-year(hire_date) from employees;
+select employee_id, first_name, timestampdiff(Month, hire_date, curdate())/12 as completed_year from employees;
 
 -- 43. Display the number of completed months each employee has worked.
-select (year(curdate())-year(hire_date))*12 from employees;
+select employee_id, first_name, timestampdiff(Month, hire_date, curdate()) as total_completed_months from employees;
 
 -- 44. Display the date six months after each employee's hire date.
-
+select employee_id, hire_date, date_add(hire_date, interval 6 month) as six_month_later from employees;
 
 -- 45. Display the date 30 days before each employee's hire date.
-
+select employee_id, hire_date, date_sub(hire_date, interval 30 day) as 30_days_before from employees;
 
 -- 46. Display the last day of the month in which each employee was hired.
 select LAST_DAY(hire_date) from employees;
 
 -- 47. Display employee hire dates in DD-MM-YYYY format.
-select DATE_FORMAT(dd-mm-yyyy, hire_date); --> wrong
+select employee_id, hire_date, date_format(hire_date, '%d-%m-%Y') as formatted_hire_date from employees; -- important
 
 -- 48. Extract the hiring year and month using EXTRACT() with YEAR_MONTH.
-select concat(extract(year from hire_date),' ',extract(month from hire_date)) as Year_Month from employees; --> wrong
-select extract(month from hire_date) from employees; --> wrong
-select * from employees;
+select employee_id, hire_date, extract(year_month from hire_date) as hire_year_month from employees;
+-- or
+select extract(year from hire_date) as hire_year, extract(month from hire_date) as hire_month from employees;
 
 -- Level 5 — Conversion Functions
 -- CAST(), CONVERT(), STR_TO_DATE()
 
 -- 49. Convert the string '12345' into an integer using CAST().
-select cast('12345', int) from dual; --> wrong
+select cast('12345' as unsigned) from dual; -- important
 
 -- 50. Convert employee IDs into character strings using CAST().
-
+select cast(employee_id as char) from employees;
 
 -- 51. Convert the string '2026-12-17' into a DATE using CONVERT().
-
+select convert('2026-12-17', date);
 
 -- 52. Convert the string '17-12-2026' into a DATE using STR_TO_DATE().
-
+select STR_TO_DATE('17-12-2026', '%d-%m-%Y') as converted_date;
 
 
 -- Level 6 — NULL-Handling Functions
--- IFNULL(), COALESCE(), NULLIF()
+-- IFNULL(expr, replacement), COALESCE(expr1, expr2, expr3, ....), NULLIF(expr1, expr2)
 
 -- 53. Display employee commission percentages, replacing NULL with zero using IFNULL().
-
+select employee_id, salary, ifnull(commission_pct, 0) as commission_pct from employees;
 
 -- 54. Display employee manager IDs, replacing NULL with zero.
-
+select employee_id, first_name, ifnull(manager_id, 0) from employees;
 
 -- 55. Display employee department IDs, replacing NULL with 'Not Assigned' using COALESCE().
-
+select employee_id, first_name, COALESCE(department_id, 'not assigned') as department from employees;
 
 -- 56. Display the first available non-NULL value among an employee's phone number, email and the string 'Not Available'.
-
+select employee_id, first_name, COALESCE(phone_number,email,'Not Available') as contact from employees;
 
 -- 57. Display employee salaries, returning NULL wherever the salary equals 5000 using NULLIF().
-
+select employee_id, first_name, nullif(salary, 5000) from employees;
 
 
 -- Level 7 — Conditional and Mixed Function Challenges
--- IF(), CASE, nested functions
+-- IF(condition, value_if_true, value_if_false), CASE, nested functions
 
 -- 58. Display employee names and salaries along with 'High Salary' if salary is greater than 10000, otherwise 'Regular Salary', using IF().
 
