@@ -1,0 +1,118 @@
+The GROUP BY clause groups rows that share the same values in specified columns into summary rows, allowing you to run aggregate calculations (like COUNT, SUM, or AVG) on each group individually.
+
+How it executes step-by-step
+
+1. Splits the table: The database takes all rows returned by your FROM and WHERE clauses and sorts them into separate buckets based on the unique values in your GROUP BY column(s).
+2. Collapses each bucket: Instead of returning every individual row, it collapses each bucket into a single summary row.
+3. Calculates aggregates: Any aggregate function in your SELECT list runs separately on each bucket rather than across the entire table.
+exapmle:
+SELECT department_id, COUNT(*) AS employee_count
+FROM employees
+GROUP BY department_id;
+4. Instead of one grand total for the whole company, MySQL creates a group for each unique department_id and counts the rows inside each one.
+
+Key Rules to Remember
+
+• The SELECT rule: Every column in your SELECT clause must either be listed in the GROUP BY clause or wrapped inside an aggregate function (COUNT(), SUM(), AVG(), MAX(), MIN()).
+• NULL handling: GROUP BY treats all NULL values as equal, placing them together into their own single group.
+• Filtering groups (HAVING vs. WHERE): Use WHERE to filter individual rows before they are grouped, and use HAVING to filter the summarized groups after they are formed.
+
+================================================================================
+SQL STUDY NOTES: NULL HANDLING, AGGREGATES, GROUP BY, AND HAVING
+================================================================================
+
+1. HANDLING NULL VALUES IN AGGREGATES (AVG)
+--------------------------------------------------------------------------------
+Query Prompt:
+Display the average commission, treating NULL values as zero.
+
+SQL Query:
+SELECT AVG(COALESCE(commission, 0)) AS avg_commission
+FROM employees;
+
+Key Takeaways:
+- Standard aggregate functions like AVG() automatically ignore NULL values.
+- COALESCE(commission, 0) (or IFNULL(commission, 0) in MySQL) converts NULL values
+  to 0 before calculating the average, ensuring those rows are included in the
+  total row count.
+
+
+2. COUNTING NULL VALUES WITHOUT USING WHERE
+--------------------------------------------------------------------------------
+Query Prompt:
+Display the number of employees having NULL commissions using two COUNT()
+functions without using WHERE.
+
+SQL Query:
+SELECT COUNT(*) - COUNT(commission) AS null_commission_count
+FROM employees;
+
+Key Takeaways:
+- COUNT(*) counts every row in the table, including rows with NULL values.
+- COUNT(commission) counts only rows where commission is NOT NULL.
+- Subtracting COUNT(commission) from COUNT(*) gives the exact count of NULL rows.
+
+
+3. HOW GROUP BY WORKS
+--------------------------------------------------------------------------------
+Concept:
+GROUP BY groups rows that share the same values in specified columns into
+summary rows so aggregate functions (COUNT, SUM, AVG, MAX, MIN) can be run on
+each group individually.
+
+Example Query (Total monthly salary of each department):
+SELECT sum(sal), deptno
+FROM scott.emp
+GROUP BY deptno;
+
+Key Rules:
+- SELECT Rule: Every column in the SELECT list must either be included in the
+  GROUP BY clause or wrapped inside an aggregate function.
+- NULL Handling: GROUP BY treats all NULL values as equal, placing them together
+  into a single group.
+- Internal Execution (Are multiple tables created?):
+  * No permanent tables are created.
+  * If unindexed, the database creates one temporary internal table in memory
+    (or on disk) to track running totals, deletes it after execution, and
+    returns a single result set.
+  * If indexed, the database scans the pre-sorted index directly without needing
+    a temporary table.
+
+
+4. WHERE VS. HAVING
+--------------------------------------------------------------------------------
+- WHERE: Filters out individual rows BEFORE grouping happens. Cannot use
+  aggregate functions (SUM, COUNT, AVG) in a WHERE clause.
+- HAVING: Filters out entire groups AFTER GROUP BY and aggregate functions have
+  run. Designed specifically for conditions involving aggregate functions.
+
+Example Query (Departments with total monthly salary > 9000):
+SELECT deptno, SUM(sal) AS total_salary
+FROM scott.emp
+GROUP BY deptno
+HAVING SUM(sal) > 9000;
+
+Comparison Summary:
+- When it runs:
+  * WHERE  -> Before GROUP BY
+  * HAVING -> After GROUP BY
+- What it filters:
+  * WHERE  -> Individual rows
+  * HAVING -> Grouped summary rows
+- Can use aggregate functions (SUM, COUNT, AVG)?:
+  * WHERE  -> No
+  * HAVING -> Yes
+
+
+5. LOGICAL SQL QUERY EXECUTION ORDER
+--------------------------------------------------------------------------------
+Even though SELECT is written first, the database evaluates clauses in this
+logical order:
+
+1. FROM                -> Grabs the base table (e.g., scott.emp).
+2. WHERE               -> Filters out individual rows before grouping.
+3. GROUP BY            -> Divides remaining rows into groups by matching values.
+4. Aggregate Functions -> Calculates SUM, COUNT, AVG, etc., for each group.
+5. HAVING              -> Filters out groups based on aggregate results.
+6. SELECT              -> Outputs the final columns and summary rows.
+================================================================================
