@@ -1,0 +1,56 @@
+| Table | Columns |
+|---|---|
+| `emp` | empno, ename, job, mgr, hiredate, sal, comm, deptno |
+| `dept` | deptno, dname, loc |
+| `salgrade` | grade, losal, hisal |
+
+| Relationship | Joining condition |
+|---|---|
+| Employee → Department | `emp.deptno = dept.deptno` |
+| Employee → Manager | `employee.mgr = manager.empno` |
+| Employee → Salary Grade | `emp.sal BETWEEN salgrade.losal AND salgrade.hisal` |
+
+| Join type | Purpose | Interview priority |
+|---|---|---|
+| INNER JOIN | Returns matching records | Very high |
+| LEFT JOIN | Preserves all left-table records | Very high |
+| RIGHT JOIN | Preserves all right-table records | High |
+| FULL OUTER JOIN | Preserves records from both tables | High |
+| CROSS JOIN | Cartesian product | Medium |
+| SELF JOIN | Joins a table with itself | Very high |
+| NATURAL JOIN | Automatically joins common column names | Medium |
+| EQUI JOIN | Joins using equality | High |
+| NON-EQUI JOIN | Joins using non-equality conditions | High |
+
+
+| Question | Expected result |
+|---|---|
+| Q1 | 14 records |
+| Q6 | 15 records |
+| Q8 | OPERATIONS |
+| Q9 | 0 records |
+| Q11 | 56 records |
+| Q13 | 13 records |
+| Q14 | 14 records |
+| Q19 | 14 records |
+| Q23 | 4 records |
+| Q25 | 5 records |
+
+4. Important concepts to master
+Pay special attention to these during practice:
+- Difference between ON and WHERE in outer joins.
+- Difference between INNER JOIN and OUTER JOIN.
+- Using table aliases to avoid ambiguous column names.
+- Why SELF JOIN requires different aliases.
+- How joins can produce duplicate records.
+- Difference between COUNT(*) and COUNT(column) in outer joins.
+- Joining more than two tables.
+- Simulating FULL OUTER JOIN in MySQL.
+Q8, Q10, Q16, Q17, Q22, Q23 and Q25 are particularly important for interviews.
+
+-- Notes --
+
+
+
+
+
