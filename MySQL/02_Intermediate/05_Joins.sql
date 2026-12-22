@@ -57,7 +57,7 @@ select e.*, d.* from scott.emp e left join scott.dept d on e.deptno = d.deptno u
 
 -- 11. Display every possible combination of employee names
 --     and department names using CROSS JOIN.
-select e.*, d.* from scott.emp e cross join scott.dept d;
+select e.ename, d.dname from scott.emp e cross join scott.dept d;
 
 -- 12. Display employee names and department names
 --     using NATURAL JOIN.
@@ -116,8 +116,6 @@ select e.ename as emp_name, m.ename as mgr_name, d1.dname as emp_dept, d2.dname 
 
 -- 23. Display all department names and their employee counts.
 --     Include departments having zero employees.
-select d.dname, count(e.empno) from scott.dept d left join scott.emp e on d.deptno = e.deptno group by d.deptno, d.dname order by d.deptno;
--- or
 SELECT d.dname,
        COUNT(e.empno) AS emp_count
 FROM scott.dept d
@@ -128,7 +126,7 @@ ORDER BY d.deptno;
 
 -- 24. Display department names and their average salaries.
 --     Include only departments whose average salary exceeds 2000.
-select d.dname, round(avg(e.sal),2) as avg_sal from scott.dept d inner join scott.emp e on d.deptno = e.deptno group by d.dname having avg(e.sal) > 2000;
+select d.dname, round(avg(e.sal),2) as avg_sal from scott.dept d inner join scott.emp e on d.deptno = e.deptno group by d.deptno, d.dname having avg(e.sal) > 2000;
 
 -- 25. Display all salary grades, employee counts,
 --     minimum salaries, maximum salaries and average salaries.

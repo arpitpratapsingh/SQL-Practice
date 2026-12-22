@@ -50,7 +50,232 @@ Q8, Q10, Q16, Q17, Q22, Q23 and Q25 are particularly important for interviews.
 
 -- Notes --
 
+SQL JOINS STUDY NOTES (scott schema: emp, dept, salgrade)
+================================================================
+1. ANTI-JOIN PATTERN (Finding Unmatched Rows)
+---------------------------------------------
+Goal: Find employees who do not have a matching department (Q9).
 
+Pattern:
+  SELECT e.empno, e.ename, e.deptno
+  FROM scott.emp e
+  LEFT JOIN scott.dept d
+      ON e.deptno = d.deptno
+  WHERE d.deptno IS NULL
+  ORDER BY e.ename;
+
+Key Rules:
+- Filter on the RIGHT table's primary key (`d.deptno IS NULL`), NOT `e.deptno IS NULL`.
+  * `e.deptno IS NULL` only catches unassigned employees.
+  * `d.deptno IS NULL` catches both NULL `e.deptno` and bogus/orphaned `deptno` values.
+- Project `e.deptno` instead of `d.deptno` in SELECT, because `d.deptno` will always be NULL.
+
+Goal: Find departments with zero employees (Q8).
+  SELECT d.deptno, d.dname
+  FROM scott.dept d
+  LEFT JOIN scott.emp e
+      ON d.deptno = e.deptno
+  GROUP BY d.deptno, d.dname
+  HAVING COUNT(e.empno) = 0
+  ORDER BY d.deptno;
+
+- Use COUNT(e.empno), NOT COUNT(*), on a LEFT JOIN. COUNT(*) counts the NULL-padded
+  row for an empty department as 1 instead of 0.
+
+
+2. SIMULATING FULL OUTER JOIN IN MYSQL (Q10)
+--------------------------------------------
+MySQL does not support FULL JOIN / FULL OUTER JOIN natively.
+Simulate it by combining LEFT JOIN and RIGHT JOIN with UNION.
+
+  SELECT e.empno, e.ename, e.job, e.mgr, e.hiredate, e.sal, e.comm,
+         e.deptno AS emp_deptno,
+         d.deptno AS dept_deptno,
+         d.dname, d.loc
+  FROM scott.emp e
+  LEFT JOIN scott.dept d
+      ON e.deptno = d.deptno
+
+  UNION
+
+  SELECT e.empno, e.ename, e.job, e.mgr, e.hiredate, e.sal, e.comm,
+         e.deptno AS emp_deptno,
+         d.deptno AS dept_deptno,
+         d.dname, d.loc
+  FROM scott.emp e
+  RIGHT JOIN scott.dept d
+      ON e.deptno = d.deptno
+  ORDER BY ename, dname;
+
+Key Rules:
+- Both SELECT lists must have the same number of columns in the same order.
+- Use UNION (not UNION ALL) so matched rows appearing in both halves are deduplicated.
+- Avoid `e.*, d.*` because both tables share `deptno`; alias them explicitly.
+- In MySQL, ORDER BY at the end sorts the combined UNION result using output column names/aliases.
+
+
+3. SELF JOIN
+------------
+A self join is NOT a separate SQL keyword—it is a regular INNER JOIN or LEFT JOIN
+where a table is joined to itself using distinct aliases.
+
+Relationship in scott.emp:
+- `empno` is the primary key (employee ID).
+- `mgr` is a self-referencing foreign key holding the manager's `empno`.
+- The real relationship is `e.mgr = m.empno` (NOT `mgr > empno`, which is meaningless).
+
+Example (Q14 — Include employees without a manager):
+  SELECT e.ename AS emp_name,
+         m.ename AS mgr_name
+  FROM scott.emp e
+  LEFT JOIN scott.emp m
+      ON e.mgr = m.empno
+  ORDER BY e.ename;
+
+- Plain INNER JOIN drops KING (mgr IS NULL).
+- LEFT JOIN keeps KING with mgr_name = NULL.
+- Self joins handle fixed depth (1 hop per join). For arbitrary depth, use WITH RECURSIVE
+  (MySQL/PostgreSQL) or CONNECT BY (Oracle).
+
+Example (Q18 — Manager direct-report counts):
+  SELECT m.empno,
+         m.ename AS manager_name,
+         COUNT(e.empno) AS direct_reports
+  FROM scott.emp e
+  INNER JOIN scott.emp m
+      ON e.mgr = m.empno
+  GROUP BY m.empno, m.ename
+  ORDER BY direct_reports DESC, m.ename;
+
+- Always group by `m.empno, m.ename` (not just `m.ename`) to avoid merging different
+  managers with the same name and to stay portable across strict SQL modes.
+
+
+4. UNIQUE PAIRS & AVOIDING REVERSED DUPLICATES (Q17)
+----------------------------------------------------
+Goal: Pair different employees in the same department, avoiding self-pairs and
+reversed duplicates like (ALLEN, WARD) and (WARD, ALLEN).
+
+  SELECT e1.ename, e2.ename, e1.deptno
+  FROM scott.emp e1
+  INNER JOIN scott.emp e2
+      ON e1.deptno = e2.deptno
+     AND e1.empno < e2.empno
+  ORDER BY e1.deptno, e1.ename, e2.ename;
+
+Why `<` works (and `<>` doesn't):
+- `<>` removes self-pairs (A, A) but KEEPS reversed pairs (A, B) and (B, A).
+- `<` is asymmetric: it removes both self-pairs AND reversed duplicates in one condition.
+- Always compare primary keys (`e1.empno < e2.empno`) rather than names (`ename`),
+  because IDs are unique.
+- Math check: For a department with n employees, unique pairs = n * (n - 1) / 2.
+
+
+5. NON-EQUI JOIN
+----------------
+A join whose ON condition uses comparison operators other than `=`:
+BETWEEN, <, <=, >, >=, <> (!=).
+
+Classic Example (emp + salgrade):
+  SELECT e.ename, e.sal, s.grade
+  FROM scott.emp e
+  INNER JOIN scott.salgrade s
+      ON e.sal BETWEEN s.losal AND s.hisal
+  ORDER BY s.grade, e.ename;
+
+Common Uses:
+- Salary/tax/discount brackets.
+- Effective-date / time-window matching.
+- Inequality self joins (e1.empno < e2.empno).
+
+Gotchas:
+- Overlapping ranges cause duplicate/multiplied rows.
+- Qualify range columns (`s.losal`, `s.hisal`).
+- NULL values fail range comparisons (evaluate to UNKNOWN).
+
+
+6. DIRECT vs. INDIRECT RELATIONSHIPS (MULTI-TABLE JOINS)
+--------------------------------------------------------
+INNER JOIN works for both:
+- Direct (1-hop): emp -> dept (`e.deptno = d.deptno`).
+- Indirect (multi-hop): e.g., employee -> manager -> skip-level manager, or
+  emp -> dept -> salgrade.
+
+Example (Q21 — emp + dept + salgrade):
+  SELECT e.ename, d.dname, d.loc, e.sal, s.grade
+  FROM scott.emp e
+  INNER JOIN scott.dept d
+      ON e.deptno = d.deptno
+  INNER JOIN scott.salgrade s
+      ON e.sal BETWEEN s.losal AND s.hisal
+  ORDER BY s.grade, e.ename;
+
+Example (Q22 — employee, manager, employee dept, manager dept):
+  SELECT e.ename  AS emp_name,
+         m.ename  AS mgr_name,
+         d1.dname AS emp_dept,
+         d2.dname AS mgr_dept
+  FROM scott.emp e
+  LEFT JOIN scott.emp m
+      ON e.mgr = m.empno
+  INNER JOIN scott.dept d1
+      ON e.deptno = d1.deptno
+  LEFT JOIN scott.dept d2
+      ON m.deptno = d2.deptno
+  ORDER BY e.ename;
+
+- When `m` is LEFT JOINed, `d2` must also be LEFT JOINed; otherwise an INNER JOIN
+  on `d2` would drop unmatched rows like KING again.
+
+
+7. JOINS + AGGREGATION (GROUP BY & HAVING)
+------------------------------------------
+Q23 — All departments and employee counts (include 0):
+  SELECT d.dname,
+         COUNT(e.empno) AS emp_count
+  FROM scott.dept d
+  LEFT JOIN scott.emp e
+      ON d.deptno = e.deptno
+  GROUP BY d.deptno, d.dname
+  ORDER BY d.deptno;
+
+Q24 — Departments with average salary > 2000:
+  SELECT d.dname,
+         ROUND(AVG(e.sal), 2) AS avg_sal
+  FROM scott.dept d
+  INNER JOIN scott.emp e
+      ON d.deptno = e.deptno
+  GROUP BY d.deptno, d.dname
+  HAVING AVG(e.sal) > 2000
+  ORDER BY avg_sal DESC;
+
+Q25 — All salary grades with counts, min, max, rounded avg (include empty grades):
+  SELECT s.grade AS sal_grade,
+         COUNT(e.empno) AS emp_count,
+         MIN(e.sal) AS min_sal,
+         MAX(e.sal) AS max_sal,
+         ROUND(AVG(e.sal), 2) AS avg_sal
+  FROM scott.salgrade s
+  LEFT JOIN scott.emp e
+      ON e.sal BETWEEN s.losal AND s.hisal
+  GROUP BY s.grade, s.losal, s.hisal
+  ORDER BY s.grade ASC;
+
+Key Rules:
+- Always put the table whose empty/unmatched rows you must keep on the LEFT of a LEFT JOIN.
+- Always qualify column names (`d.deptno`, `e.sal`, `s.losal`, `s.hisal`).
+- Include all non-aggregated SELECT columns (plus primary key) in GROUP BY for strict
+  SQL compatibility (ONLY_FULL_GROUP_BY in MySQL, PostgreSQL, Oracle).
+- Use HAVING for aggregate filters (like `AVG(e.sal) > 2000`), not WHERE.
+
+
+8. TERMINAL / EDITOR NOTE
+-------------------------
+- Seeing `:...skipping...` with `~` lines in the terminal means output opened in the
+  `less` pager, not a SQL error.
+- Press `q` to quit the pager and return to zsh.
+- In MySQL CLI, run `NOPAGER;` to disable the pager for the current session.
+- In Vim/Neovim, press `Esc` to exit `-- VISUAL --` mode back to Normal mode.
 
 
 
