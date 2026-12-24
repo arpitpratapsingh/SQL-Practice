@@ -6,13 +6,13 @@ USE scott;
 
 -- Q1. Display employees earning more than SMITH.
 select * from scott.emp where sal>(
-    SELECT SAl FROM SCOTT.EMP WHERE ENAME = 'TURNER'
+    SELECT SAl FROM SCOTT.EMP WHERE ENAME = 'SMITH'
 );
 
 -- Q2. Display employees having the same job as ALLEN.
 select * from scott.emp where job = (
     select job from scott.emp where ename = 'ALLEN'
-)
+);
 
 -- Q3. Display employees earning less than the average salary
 --     of all employees.
@@ -23,7 +23,7 @@ select * from scott.emp where sal < (
 -- Q4. Display the employee(s) earning the maximum salary.
 select * from scott.emp where sal = (
     select max(sal) from scott.emp
-)
+);
 
 -- ==========================================
 -- 2. MULTIPLE-ROW SUBQUERIES
@@ -38,14 +38,14 @@ select * from scott.emp where deptno in(
 -- Q6. Display departments that have no employees
 --     using NOT IN.
 select deptno, dname from scott.dept where deptno not in (
-    select deptno from scott.emp
+    select deptno from scott.emp where deptno is not null
 );
 
 -- Q7. Display employees earning more than at least one
 --     employee of department 30 using ANY.
 select * from scott.emp where sal > any (
     select sal from scott.emp where deptno = 30
-)
+);
 
 -- Q8. Display employees earning more than every
 --     employee of department 30 using ALL.
@@ -59,16 +59,16 @@ select * from scott.emp where sal > all (
 
 -- Q9. Display the department name of the employee(s)
 --     earning the maximum salary.
-select dname from scott.dept where deptno = (
-    select deptno from scott.emp where sal = (
+select dname from scott.dept where deptno in (
+    select deptno from scott.emp where sal in (
         select max(sal) from scott.emp
     )
 );
 
 -- Q10. Display employees working in the same department
 --      as the employee(s) earning the minimum salary.
-select * from scott.emp where deptno = (
-    select deptno from scott.emp where sal = (
+select * from scott.emp where deptno in (
+    select deptno from scott.emp where sal in (
         select min(sal) from scott.emp
     )
 );
@@ -84,7 +84,7 @@ select ename, sal, (select avg(sal) from scott.emp) as avg_sal from scott.emp;
 -- Q12. Display each employee's name, salary and
 --      the difference between their salary and
 --      the average salary of all employees.
-select ename, sal, round(sal-(select avg(sal) from scott.emp)) as diff_sal from scott.emp;
+select ename, sal, round(sal-(select avg(sal) from scott.emp),2) as diff_sal from scott.emp;
 
 -- ==========================================
 -- 5. INLINE SUBQUERIES (FROM CLAUSE)
@@ -96,7 +96,7 @@ select * from(select * from scott.emp where deptno = 30) e;
 
 -- Q14. Calculate the average salary of each department
 --      inside an inline view and display its records.
-select * from(select deptno, avg(sal) from scott.emp group by deptno) as temp; 
+select * from(select deptno, avg(sal) as avg_sal_of_parti_dept from scott.emp group by deptno) as temp; 
 
 -- Q15. Calculate the average salary of each department
 --      inside an inline view and display only those
@@ -108,15 +108,15 @@ select * from(select deptno, avg(sal) as avg_sal from scott.emp group by deptno)
 -- ==========================================
 
 -- Q16. Display each employee's name, salary and the average salary of their own department.
-select e1.ename, e1.sal, (select e2.sal from scott.emp e2 where e2.empno = e1.empno) as salary from scott.emp e1;
+select e1.ename, e1.sal, (select avg(e2.sal) from scott.emp e2 where e2.deptno = e1.deptno) as avg_sal from scott.emp e1;
 
 -- Q17. Display employees earning more than the
 --      average salary of their own department.
-
+select e1.ename, e1.sal from scott.emp e1 where e1.sal > (select avg(e2.sal) from scott.emp e2 where e1.deptno = e2.deptno);
 
 -- Q18. Display employees earning the maximum salary
 --      in their respective departments.
-
+select e1.ename, e1.sal from scott.emp e1 where e1.sal = (select max(e2.sal) from scott.emp e2 where e1.deptno = e2.deptno);
 
 -- ==========================================
 -- 7. EXISTS AND NOT EXISTS
@@ -124,11 +124,11 @@ select e1.ename, e1.sal, (select e2.sal from scott.emp e2 where e2.empno = e1.em
 
 -- Q19. Display departments that have at least
 --      one employee using EXISTS.
-
+select d.dname from scott.dept d where exists (select 1 from scott.emp e where e.deptno = d.deptno);
 
 -- Q20. Display departments that have no employees
 --      using NOT EXISTS.
--- 
+select d.dname from scott.dept d where not exists(select 1 from scott.emp e where e.deptno = d.deptno);
 -- 
 -- 
 -- Extras in CORRELATED
@@ -214,7 +214,7 @@ select ename from scott.emp where sal > (select avg(sal) from scott.emp);
 
 -- Q2. Display employees working in departments
 --     located in CHICAGO.
-select ename from scott.emp where deptno = (select deptno from scott.dept where loc = 'CHICAGO');
+select ename from scott.emp where deptno in (select deptno from scott.dept where loc = 'CHICAGO');
 
 -- Q3. Display each employee's name, salary
 --     and their manager's name.
@@ -234,11 +234,11 @@ select e1.ename from scott.emp e1 where e1.sal > (select avg(e2.sal) from scott.
 
 -- Q7. Display departments that have no employee
 --     working as a CLERK.
-select d.dname from scott.dept d where not exists (select 1 from scott.emp e where d.deptno = e.deptno and e.job <> 'CLERK'); --> looking wrong 
+select d.dname from scott.dept d where not exists (select 1 from scott.emp e where d.deptno = e.deptno and e.job = 'CLERK'); 
 
 -- Q8. Display employees who earn the same salary
 --     as at least one other employee in the company.
-select e1.ename from scott.emp e1 where e1.sal =any (select e2.sal from scott.emp e2 where e1.deptno = e2.deptno and e1.empno <> e2.empno);
+select e1.ename from scott.emp e1 where e1.sal =any (select e2.sal from scott.emp e2 where e1.empno <> e2.empno);
 
 -- Q9. Display each department's name and its
 --     total number of employees, including
@@ -247,4 +247,17 @@ select d.dname, (select count(*) from scott.emp e where e.deptno = d.deptno) as 
 
 -- Q10. Display departments whose average salary
 --      exceeds the company's average salary.
-select d.deptno, d.dname from scott.dept d where () > ( select avg(sal) from scott.emp);
+select d.deptno, d.dname from scott.dept d where (select avg(e1.sal) from scott.emp e1 where e1.deptno = d.deptno) > ( select avg(e2.sal) from scott.emp e2);
+
+-- Q11. Display departments that have no employee
+--     earning more than 2000.
+select d.deptno from scott.dept d where 2000 >= all (select e.sal from scott.emp e where d.deptno = e.deptno);
+
+-- Q12. Display employees who earn the same salary
+--     as an employee from a different department.
+select e1.ename from scott.emp e1 where e1.sal = any (select e2.sal from scott.emp e2 where e1.deptno <> e2.deptno);
+
+-- Q13. Using an inline subquery, display the department
+--     number and total salary of the department
+--     having the highest total salary.
+select deptno, total_sal from(select deptno, sum(sal) as total_sal from scott.emp group by deptno) as t order by total_sal desc limit 1;
