@@ -1,0 +1,132 @@
+SQL Window Functions — Study Notes
+
+1. Core Concept
+
+• Definition: A window function performs a calculation across a set of table rows that are related to the current row.
+• Why "Window"? Imagine looking at a spreadsheet through a sliding cardboard cutout (a window). As SQL processes each row, the window slides down, calculating values using only the rows currently visible inside that frame.
+• Key Difference from GROUP BY:
+	• GROUP BY collapses multiple rows into a single summary row.
+	• Window functions retain all original rows and append the calculated value as a new column.
+
+2. Standard Syntax
+
+SELECT 
+    column_name,
+    WINDOW_FUNCTION(column_name) OVER (
+        PARTITION BY group_column 
+        ORDER BY sort_column 
+        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+    ) AS alias_name
+FROM table_name;
+
+Anatomy of the OVER() Clause
+
+1. OVER(): Mandatory keyword that defines the function as a window function. Leaving it empty treats the entire table as one giant window.
+2. PARTITION BY (Optional): Splits rows into independent groups (similar to GROUP BY). The window resets every time a new partition starts.
+3. ORDER BY (Optional/Required): Sorts rows within each partition. Mandatory for ranking and offset functions; creates a running total when used with aggregate functions.
+4. Window Frame (ROWS / RANGE): Defines the exact boundary of rows relative to the current row.
+
+
+3. Categories of Window Functions
+
+A. Ranking Functions
+
+Used to assign ranks or row numbers within a partition (ORDER BY is required).
+• ROW_NUMBER(): Assigns a unique, sequential integer (1, 2, 3, 4). Breaks ties arbitrarily.
+• RANK(): Assigns the same rank to ties, leaving gaps for subsequent ranks (1, 2, 2, 4).
+• DENSE_RANK(): Assigns the same rank to ties without leaving gaps (1, 2, 2, 3).
+• NTILE(n): Divides rows into n roughly equal buckets (e.g., NTILE(4) for quartiles).
+
+B. Value / Offset Functions
+
+Used to fetch values from other rows without needing a self-join (ORDER BY is required).
+• LAG(col, offset, default): Looks backward at a preceding row (great for month-over-month comparisons).
+• LEAD(col, offset, default): Looks forward at a following row.
+• FIRST_VALUE(col): Returns the first value in the current window frame.
+• LAST_VALUE(col): Returns the last value in the current window frame.
+
+C. Aggregate Functions
+
+Standard aggregates repurposed with OVER().
+• SUM(), AVG(), COUNT(), MIN(), MAX()
+• Without ORDER BY: Calculates the grand total/average across the entire partition.
+• With ORDER BY: Calculates a cumulative/running total up to the current row.
+
+
+4. Window Frame Boundaries
+
+Used to build moving averages or custom sliding ranges:
+• UNBOUNDED PRECEDING: First row of the partition.
+• N PRECEDING: N rows before the current row.
+• CURRENT ROW: The row currently being evaluated.
+• N FOLLOWING: N rows after the current row.
+• UNBOUNDED FOLLOWING: Last row of the partition.
+Common Frame Patterns:
+• 3-Row Moving Average: ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+• Centered 3-Row Average: ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING
+• Full Partition Frame: ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+
+
+5. Quick Reference Examples (scott.emp Style)
+
+
+Top-N Per Group (Deduplication)
+
+Note: Window functions run after WHERE, so wrap them in a CTE or subquery to filter on the result.
+
+WITH RankedSalaries AS (
+    SELECT 
+        ename, deptno, sal,
+        DENSE_RANK() OVER (PARTITION BY deptno ORDER BY sal DESC) AS rnk
+    FROM emp
+)
+SELECT ename, deptno, sal
+FROM RankedSalaries
+WHERE rnk <= 2;
+
+Running Total & Department Percentage
+SELECT 
+    ename, 
+    deptno, 
+    sal,
+    SUM(sal) OVER (PARTITION BY deptno ORDER BY empno) AS running_dept_total,
+    ROUND(sal * 100.0 / SUM(sal) OVER (PARTITION BY deptno), 2) AS pct_of_dept
+FROM emp;
+
+Comparing Current Row to Previous Row (LAG)
+SELECT 
+    ename, 
+    hiredate, 
+    sal,
+    sal - LAG(sal, 1, 0) OVER (ORDER BY hiredate) AS diff_from_prev_hire
+FROM emp;
+
+
+6. Key Rules & Gotchas
+
+• SQL Execution Order: FROM → WHERE → GROUP BY → HAVING → Window Functions → SELECT → DISTINCT → ORDER BY → LIMIT.
+• Cannot Nest Window Functions: You cannot put a window function inside another window function (e.g., SUM(ROW_NUMBER() OVER(...)) is invalid). Use a CTE first.
+• LAST_VALUE() Default Frame Trap: If you include ORDER BY inside OVER(), SQL defaults the frame to RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW. Always add ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING when using LAST_VALUE().
+Would you like me to:
+• Format these notes as a downloadable Markdown (.md) or PDF file?
+• Add a section of practice interview questions using the emp and dept tables?
+
+----------------------------------------------------------------------------------
+3. Window frame keywords
+Keyword	Meaning
+UNBOUNDED PRECEDING	Beginning of the partition
+UNBOUNDED FOLLOWING	End of the partition
+CURRENT ROW	Current row
+N PRECEDING	N rows before the current row (with ROWS)
+N FOLLOWING	N rows after the current row (with ROWS)
+
+4. NTH_VALUE()
+Retrieves the value at the specified position within the frame.
+SELECT ename, deptno, sal,
+       NTH_VALUE(sal, 2) OVER(
+           PARTITION BY deptno
+           ORDER BY sal DESC, empno ASC
+           ROWS BETWEEN UNBOUNDED PRECEDING
+           AND UNBOUNDED FOLLOWING
+       ) AS second_sal
+FROM scott.emp;
