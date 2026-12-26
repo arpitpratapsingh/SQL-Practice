@@ -243,20 +243,20 @@ select ename, sal, sum(sal) over(order by sal asc, empno asc rows between unboun
 --      number, salary and running total of
 --      salaries within their own department.
 --      Order by salary ASC, empno ASC.
-
+select ename, deptno, sal, sum(sal) over(partition by deptno order by sal asc, empno asc rows between unbounded preceding and current row) as running_total from scott.emp;
 
 
 -- Q40. Display each employee's name, salary
 --      and running average of salaries.
 --      Order by salary ASC, empno ASC.
-
+select ename, sal, avg(sal) over(order by sal asc, empno asc rows between unbounded preceding and current row) as running_avg from scott.emp;
 
 
 -- Q41. Display each employee's name, salary
 --      and moving average of their salary
 --      and the preceding two employees' salaries.
 --      Order by salary ASC, empno ASC.
-
+select ename, sal, avg(sal) over(order by sal asc, empno asc rows between 2 preceding and current row) as moving_avg from scott.emp;
 
 
 -- Q42. Display each employee's name, department
@@ -264,10 +264,33 @@ select ename, sal, sum(sal) over(order by sal asc, empno asc rows between unboun
 --      of the preceding, current and following
 --      employees within their own department.
 --      Order by salary ASC, empno ASC.
-
+select ename, deptno, sal, sum(sal) over(partition by deptno order by sal asc, empno asc rows between 1 preceding and 1 following) as sliding_w from scott.emp;
 
 
 -- Q43. Display each employee's name, salary
 --      and cumulative number of employees hired
 --      up to their position in hiring order.
 --      Order by hiredate ASC, empno ASC.
+select ename, sal, count(*) over(order by hiredate asc, empno asc rows between unbounded preceding and current row) as cumulative_hired from scott.emp order by hiredate asc, empno asc;
+
+-- ==========================================
+-- 7. DISTRIBUTION WINDOW FUNCTIONS
+-- ==========================================
+
+-- Q44. Divide all employees into 4 salary groups,
+--      with the highest-paid employees in group 1.
+--      Break ties using empno ASC.
+
+
+
+-- Q45. Display each employee's name, department
+--      number, salary and relative salary rank
+--      within their own department.
+--      Use PERCENT_RANK() with salary ASC.
+
+
+
+-- Q46. Display each employee's name, salary
+--      and the proportion of employees earning
+--      less than or equal to their salary.
+--      Use CUME_DIST().
