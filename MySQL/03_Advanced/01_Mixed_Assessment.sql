@@ -18,7 +18,7 @@ select d.dname, d.deptno, (select count(e.empno) from scott.emp e where e.deptno
 -- Q3. Display employees earning the third-highest
 --     distinct salary in the company.
 --     Include all tied employees.
-select ename, sal, deptno from(select ename, sal, deptno, row_number() over(order by sal desc) as rn from scott.emp) as temp where rn = 3;
+select ename, sal, deptno from(select ename, sal, deptno, dense_rank() over(order by sal desc) as dr from scott.emp) as temp where dr = 3;
 
 
 -- Q4. Display each employee's name, salary,
@@ -29,7 +29,7 @@ select e.ename as emp_name, e.sal as emp_sal, m.ename as mgr_name, m.sal as mgr_
 -- Q5. Display departments having at least
 --     3 employees and an average salary
 --     greater than 2000.
-
+select d.deptno from scott.dept d where (select avg(e.sal) from scott.emp e where e.deptno = d.deptno) > 2000 and (select count(e.empno) from scott.emp e where e.deptno = d.deptno) >= 3;
 
 
 -- Q6. Display employees who earn the same
@@ -46,7 +46,7 @@ select e.ename, e.sal from scott.emp e where e.sal > (select m.sal from scott.em
 -- Q8. Display the department name having
 --     the highest total salary expenditure.
 --     Include ties.
-
+select dname, deptno, total_sal from(select d.dname, d.deptno, sum(e.sal) as total_sal, dense_rank() over(order by sum(e.sal) desc) as dr from scott.dept d join scott.emp e on d.deptno = e.deptno group by d.deptno) as temp where dr = 1;
 
 
 -- Q9. Display employees who do not manage
@@ -69,13 +69,13 @@ select e1.ename, e1.job, e1.sal, e1.deptno from scott.emp e1 where e1.sal >all (
 --      department number and the difference
 --      between their salary and their own
 --      department's average salary.
-
+select e1.ename, e1.sal, e1.deptno, (e1.sal-(select avg(e2.sal) from scott.emp e2 where e1.deptno = e2.deptno)) as diff_bw_sal_and_davg from scott.emp e1;
 
 
 -- Q13. Display the earliest hired employee
 --      from each department.
 --      Include all employees with tied dates.
-
+select ename, hiredate from(select ename, hiredate, dense_rank() over(partition by deptno order by hiredate asc) as drank from scott.emp) as temp where drank = 1;
 
 
 -- Q14. Display each employee's name, salary
@@ -83,11 +83,11 @@ select e1.ename, e1.job, e1.sal, e1.deptno from scott.emp e1 where e1.sal >all (
 --      within their own department based on
 --      hiring order.
 --      Break hiring date ties using empno ASC.
-
+select ename, sal, hiredate, deptno, sum(sal) over(partition by deptno order by hiredate asc, empno asc rows between unbounded preceding and current row) as cumulative_sal_expense from scott.emp;
 
 
 -- Q15. Display departments in which no
 --      employee earns more than 3000.
 --      Exclude departments having no employees.
-
+select d.deptno from scott.dept d where not exists (select 1 from scott.emp e where e.sal > 3000 and e.deptno = d.deptno) and exists(select 1 from scott.emp e where e.deptno = d.deptno);
 
