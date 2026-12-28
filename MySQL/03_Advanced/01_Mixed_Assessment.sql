@@ -90,4 +90,3 @@ select ename, sal, hiredate, deptno, sum(sal) over(partition by deptno order by 
 --      employee earns more than 3000.
 --      Exclude departments having no employees.
 select d.deptno from scott.dept d where not exists (select 1 from scott.emp e where e.sal > 3000 and e.deptno = d.deptno) and exists(select 1 from scott.emp e where e.deptno = d.deptno);
-
