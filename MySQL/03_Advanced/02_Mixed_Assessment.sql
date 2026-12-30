@@ -8,7 +8,7 @@ USE scott;
 -- Q1. Display employees earning more than
 --     the average salary of their own job
 --     designation.
-select e1.ename from scott.emp e1 where e1.sal > (select avg(e2.sal) from scott.emp e2 where e1.job = e2.job); 
+select e1.ename from scott.emp e1 where e1.sal > (select avg(e2.sal) from scott.emp e2 where e1.job = e2.job);
 
 -- Q2. Display department names, total number
 --     of employees and total salary expenditure.
