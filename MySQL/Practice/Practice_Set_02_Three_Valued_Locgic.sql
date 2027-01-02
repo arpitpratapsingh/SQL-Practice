@@ -98,40 +98,45 @@ USE scott;
 
 -- Q1. Display employees whose commission
 --     is either NULL or zero.
-select * from scott.emp where comm = 0 or comm is null;
+select * from scott.emp e where e.comm = 0 or e.comm is null;
 
 -- Q2. Display employees who do not receive
 --     a positive commission.
 --     Include employees with NULL commission.
-select * from scott.emp e where COALESCE(comm, 0) <= 0;
+select * from scott.emp e where e.comm <=0 or e.comm is null;
 
 -- Q3. Display employees whose commission
 --     is known but is not positive.
-select * from scott.emp e where e.comm <=0 and e.comm is not null;
+select * from scott.emp e where e.comm <=0;
 
 -- Q4. Display employees who either receive
 --     a positive commission or earn a
 --     salary greater than 2000.
-select * from scott.emp e where (e.comm > 0 and e.comm is not null) or e.sal > 2000;
+select * from scott.emp e where exists (select 1 from scott.emp e1 where e1.sal = 800); -- for understaning purpose
+select * from scott.emp e where exists (select 1 from scott.emp e1 where e1.comm > 0 or e1.sal > 2000); -- for understaning purpose
+select * from scott.emp e where exists (select 1 from scott.emp e1 where e.empno = e1.empno and (e.comm > 0 or e.sal > 2000));---> this is correct
+select * from scott.emp e where exists (select 1 from scott.emp e1 where e.empno = e1.empno and e1.comm > 0 or e1.sal > 2000);  -- for understaning purpose
+select * from scott.emp e where exists (select 1 from scott.emp e1 where e.empno = e1.empno and (e1.comm > 0 or e1.sal > 2000)); ---> this is correct
 
 -- Q5. Display employees whose commission
 --     is greater than the company's average
 --     positive commission.
-select * from scott.emp e where e.comm > (select avg(comm) from scott.emp e1);
+select * from scott.emp e where e.comm > (select avg(e1.comm) from scott.emp e1 where e1.comm >0);
 
 -- Q6. Display departments containing employees
 --     where every employee has a non-NULL
 --     commission.
-select distinct deptno from scott.emp e where not exists (select 1 from scott.emp e1 where e1.deptno = e.deptno and e1.comm is null);
+select d.deptno from scott.dept d where exists (select 1 from scott.emp e where e.deptno = d.deptno) and not exists (select 1 from scott.emp e where e.deptno = d.deptno and e.comm is null);
 
 -- Q7. Display departments containing employees
 --     where every employee receives a positive
 --     commission.
-select deptno from scott.emp e where e.comm not exists (select 1 from scott.emp e1  where e.deptno = e1.deptno and e1.comm is null and e1.comm = 0);
+select distinct deptno from scott.emp e where not exists (select 1 from scott.emp e1 where e1.deptno = e.deptno and (e1.comm <=0 or e1.comm is null));
+select d.deptno from scott.dept d where exists (select 1 from scott.emp e where e.deptno = d.deptno) and not exists (select 1 from scott.emp e1 where d.deptno = e1.deptno and (e1.comm <=0 or e1.comm is null));
 
 -- Q8. Display employees whose commission
 --     is greater than or equal to the average
 --     commission of their own department.
 --     Treat NULL commission as zero on both
 --     sides of the comparison.
-select * from scott.emp e where COALESCE(e.comm, 0) >= (select avg(COALESCE(comm,0) from scott.emp e1 where e.deptno = e1.deptno);
+select * from scott.emp e where COALESCE(e.comm, 0) >= (select avg(COALESCE(e1.comm, 0)) from scott.emp e1 where e.deptno = e1.deptno); ---> need repeatation
